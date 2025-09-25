@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>K-12 Cyber Security Incident Response Plan Interviewer</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f3f4f6;
+        }
+        .container {
+            max-width: 900px;
+            margin-top: 2rem;
+        }
+        .prose-custom h1, .prose-custom h2, .prose-custom h3, .prose-custom h4, .prose-custom p, .prose-custom li {
+            color: #1f2937;
+        }
+        .prose-custom h1 {
+            font-size: 2.5rem;
+            font-weight: 700;
+            margin-bottom: 1.5rem;
+            border-bottom: 2px solid #3b82f6;
+            padding-bottom: 0.5rem;
+        }
+        .prose-custom h2 {
+            font-size: 1.75rem;
+            font-weight: 600;
+            margin-top: 2rem;
+            margin-bottom: 1rem;
+            color: #3b82f6;
+        }
+        .prose-custom h3 {
+            font-size: 1.5rem;
+            font-weight: 600;
+            margin-top: 1.5rem;
+            margin-bottom: 0.75rem;
+        }
+        .prose-custom p {
+            margin-bottom: 1rem;
+            line-height: 1.6;
+        }
+        .prose-custom ul {
+            list-style-type: disc;
+            padding-left: 2rem;
+            margin-bottom: 1rem;
+        }
+        .prose-custom ol {
+            list-style-type: decimal;
+            padding-left: 2rem;
+            margin-bottom: 1rem;
+        }
+    </style>
+</head>
+<body class="bg-gray-100 flex items-center justify-center min-h-screen p-4">
+
+    <div id="app" class="bg-white p-8 rounded-2xl shadow-xl w-full container">
+        <header class="text-center mb-8">
+            <h1 class="text-4xl font-bold text-blue-700">K-12 Cyber Security Interviewer</h1>
+            <p class="mt-2 text-gray-600">This tool will help you gather information to generate a tailored Cyber Security Incident Response Plan.</p>
+        </header>
+        <div id="initial-view" class="text-center">
+            <div class="mb-8 p-6 bg-blue-50 border border-blue-200 rounded-lg text-left text-gray-700">
+                <p class="font-bold text-lg mb-2">Instructions to get your API Key</p>
+                <p>To use this tool, you need a free API key from Google AI Studio. Follow these simple steps to get one:</p>
+                <ol class="list-decimal list-inside mt-2 space-y-1">
+                    <li>Go to the <a href="https://aistudio.google.com/app/apikey" class="text-blue-600 hover:underline" target="_blank">Google AI Studio Get API Key page</a>.</li>
+                    <li>Click on **"Get API key in a new project."**</li>
+                    <li>Copy the generated key and paste it into the field below.</li>
+                </ol>
+            </div>
+            <div class="mb-6">
+                <label for="api-key" class="block text-gray-700 text-sm font-bold mb-2">Enter your Gemini API Key:</label>
+                <input type="password" id="api-key" class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline" placeholder="Enter your API Key">
+                <p class="text-xs text-gray-500 mt-2">Your key will not be stored. It is used only for this session.</p>
+            </div>
+            <button id="start-btn" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-8 rounded-full shadow-lg transition duration-300">Start Interview</button>
+        </div>
+
+        <div id="interview-view" class="hidden">
+            <div class="space-y-6">
+                <div id="question-container" class="bg-gray-50 p-6 rounded-lg shadow-inner">
+                    <p id="question" class="text-lg font-medium text-gray-800"></p>
+                    <div id="input-container" class="mt-4"></div>
+                </div>
+            </div>
+            <div class="mt-8 flex justify-between">
+                <button id="back-btn" class="bg-gray-300 hover:bg-gray-400 text-gray-800 font-bold py-2 px-6 rounded-full transition duration-300">Back</button>
+                <button id="next-btn" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-6 rounded-full transition duration-300">Next</button>
+            </div>
+        </div>
+
+        <div id="processing-view" class="hidden text-center p-8">
+            <svg class="animate-spin h-10 w-10 text-blue-600 mx-auto" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+            </svg>
+            <p class="mt-4 text-gray-600 text-lg">Generating your Cyber Security Incident Response Plan...</p>
+        </div>
+        
+        <div id="results-view" class="hidden">
+            <div id="csirp-output" class="prose-custom mt-8 p-6 bg-gray-50 rounded-lg shadow-inner overflow-y-auto max-h-[70vh]"></div>
+        </div>
+    </div>
+    
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const initialView = document.getElementById('initial-view');
+            const interviewView = document.getElementById('interview-view');
+            const processingView = document.getElementById('processing-view');
+            const resultsView = document.getElementById('results-view');
+            const startBtn = document.getElementById('start-btn');
+            const questionEl = document.getElementById('question');
+            const inputContainer = document.getElementById('input-container');
+            const backBtn = document.getElementById('back-btn');
+            const nextBtn = document.getElementById('next-btn');
+            const csirpOutput = document.getElementById('csirp-output');
+            const apiKeyInput = document.getElementById('api-key');
+
+            const API_URL = "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-05-20:generateContent?key=";
+
+            let currentStep = 0;
+            const answers = {};
+            const questions = [
+                { key: 'districtName', question: 'What is the name of your school district?', type: 'text', placeholder: 'e.g., Anytown School District' },
+                { key: 'contactPerson', question: 'Who is the primary contact person for this plan?', type: 'text', placeholder: 'e.g., John Smith' },
+                { key: 'contactTitle', question: 'What is their title?', type: 'text', placeholder: 'e.g., Director of Technology' },
+                { key: 'contactEmail', question: 'What is their email address?', type: 'text', placeholder: 'e.g., jsmith@anytownschools.org' },
+                { key: 'incidentDefinition', question: 'How do you currently define a cybersecurity incident? (e.g., unauthorized access, data breach, malware infection)', type: 'textarea', placeholder: 'e.g., "Any event that jeopardizes the confidentiality, integrity, or availability of school data or systems."' },
+                { key: 'reportingMechanism', question: 'What is the current process for reporting a suspected incident?', type: 'textarea', placeholder: 'e.g., "Staff and students should report incidents to the IT help desk via a specific email or phone number."' },
+                { key: 'keyRoles', question: 'What are the key roles and responsibilities in your incident response team?', type: 'textarea', placeholder: 'e.g., "Incident Commander (IT Director), Communication Lead (Superintendent), Technical Lead (Network Administrator)..."' },
+                { key: 'externalContacts', question: 'What external contacts would you need to notify in an incident? (e.g., law enforcement, legal counsel, cyber insurance)', type: 'textarea', placeholder: 'e.g., "Local police department, school district legal counsel, cyber insurance provider...' },
+                { key: 'communicationPlan', question: 'Who needs to be informed internally and externally? What is the communication flow?', type: 'textarea', placeholder: 'e.g., "Internal: Staff, principals, school board. External: Parents, media, state education authorities."' },
+                { key: 'containmentStrategy', question: 'What are your strategies for containing an incident? (e.g., isolating affected systems, disabling network segments)', type: 'textarea', placeholder: 'e.g., "Immediately disconnect affected devices from the network and block malicious IP addresses."' },
+                { key: 'recoveryProcedure', question: 'How do you plan to recover from an incident and restore normal operations?', type: 'textarea', placeholder: 'e.g., "Restore data from secure backups, rebuild affected systems, and apply all security patches."' },
+                { key: 'postIncidentActivities', question: 'What post-incident activities do you perform? (e.g., a "lessons learned" meeting, updating the plan)', type: 'textarea', placeholder: 'e.g., "Conduct a formal review meeting to document what happened, what worked, and what needs improvement."' },
+            ];
+
+            const hideAllViews = () => {
+                initialView.classList.add('hidden');
+                interviewView.classList.add('hidden');
+                processingView.classList.add('hidden');
+                resultsView.classList.add('hidden');
+            };
+
+            const renderQuestion = () => {
+                const step = questions[currentStep];
+                questionEl.textContent = step.question;
+                
+                let inputElement;
+                if (step.type === 'textarea') {
+                    inputElement = document.createElement('textarea');
+                    inputElement.placeholder = step.placeholder;
+                    inputElement.rows = 4;
+                    inputElement.className = 'w-full p-3 rounded-lg border border-gray-300 focus:ring focus:ring-blue-200 transition duration-150';
+                } else {
+                    inputElement = document.createElement('input');
+                    inputElement.type = step.type;
+                    inputElement.placeholder = step.placeholder;
+                    inputElement.className = 'w-full p-3 rounded-lg border border-gray-300 focus:ring focus:ring-blue-200 transition duration-150';
+                }
+                
+                inputElement.addEventListener('input', (e) => {
+                    answers[step.key] = e.target.value;
+                });
+                
+                if (answers[step.key]) {
+                    inputElement.value = answers[step.key];
+                }
+
+                inputContainer.innerHTML = '';
+                inputContainer.appendChild(inputElement);
+
+                backBtn.style.display = currentStep > 0 ? 'inline-block' : 'none';
+            };
+
+            const generateCSIRP = async () => {
+                hideAllViews();
+                processingView.classList.remove('hidden');
+
+                const summary = Object.entries(answers)
+                    .map(([key, value]) => `**${questions.find(q => q.key === key).question}**\n${value || 'No information provided.'}`)
+                    .join('\n\n');
+
+                const systemPrompt = `You are a cybersecurity expert specializing in K-12 education. Your task is to generate a comprehensive Cyber Security Incident Response Plan (CSIRP) based on the provided interview answers. The plan should be professional, well-structured, and easy for a school district to use. Ensure the tone is formal and authoritative. The plan should include the following sections:
+                
+                1.  **Introduction and Purpose:** Explain why the plan is necessary.
+                2.  **Incident Definition:** Define what constitutes an incident.
+                3.  **Roles and Responsibilities:** Clearly outline who is responsible for what.
+                4.  **Incident Triage and Reporting:** Describe the step-by-step process from detection to initial assessment.
+                5.  **Communication Plan:** Detail internal and external communication procedures.
+                6.  **Containment, Eradication, and Recovery:** Outline the technical steps to handle the incident.
+                7.  **Post-Incident Activities:** Explain what happens after the incident is resolved.
+                8.  **Appendix:** Include a section for key contacts and resources.`;
+                
+                const userQuery = `Based on the following interview answers, please generate the Cyber Security Incident Response Plan:\n\n---\n${summary}\n---`;
+
+                const API_KEY = apiKeyInput.value.trim();
+                if (!API_KEY) {
+                    csirpOutput.innerHTML = `<h2 class="text-red-600">Error: No API Key Provided</h2><p class="text-gray-600">Please enter your Gemini API key to proceed.</p>`;
+                    hideAllViews();
+                    resultsView.classList.remove('hidden');
+                    return;
+                }
+
+                try {
+                    const payload = {
+                        contents: [{ parts: [{ text: userQuery }] }],
+                        systemInstruction: { parts: [{ text: systemPrompt }] },
+                    };
+                    
+                    const response = await fetch(API_URL + API_KEY, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+                    
+                    if (!response.ok) {
+                        const errorData = await response.json();
+                        throw new Error(`API error: ${errorData.error?.message || response.statusText}`);
+                    }
+                    
+                    const result = await response.json();
+                    const text = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+
+                    if (text) {
+                        csirpOutput.innerHTML = marked.parse(text);
+                        hideAllViews();
+                        resultsView.classList.remove('hidden');
+                    } else {
+                        throw new Error('No content received from the API.');
+                    }
+                } catch (error) {
+                    console.error("Error generating CSIRP:", error);
+                    csirpOutput.innerHTML = `<h2 class="text-red-600">Error generating plan.</h2><p class="text-gray-600">An error occurred while communicating with the AI. Please try again or check the console for details.</p>`;
+                    hideAllViews();
+                    resultsView.classList.remove('hidden');
+                }
+            };
+            
+            // Markdown library
+            const markedScript = document.createElement('script');
+            markedScript.src = "https://cdn.jsdelivr.net/npm/marked/marked.min.js";
+            document.head.appendChild(markedScript);
+
+            startBtn.addEventListener('click', () => {
+                if (apiKeyInput.value.trim() === '') {
+                    // Show a message to the user that the API key is required
+                    // Using a more modern UI approach instead of a standard alert
+                    showCustomAlert('Please enter your Gemini API Key to start the interview.');
+                    return;
+                }
+                hideAllViews();
+                interviewView.classList.remove('hidden');
+                currentStep = 0;
+                renderQuestion();
+            });
+
+            nextBtn.addEventListener('click', () => {
+                if (currentStep < questions.length - 1) {
+                    currentStep++;
+                    renderQuestion();
+                } else {
+                    generateCSIRP();
+                }
+            });
+
+            backBtn.addEventListener('click', () => {
+                if (currentStep > 0) {
+                    currentStep--;
+                    renderQuestion();
+                }
+            });
+
+            // Re-usable custom alert function
+            function showCustomAlert(message) {
+                const existingAlert = document.getElementById('custom-alert');
+                if (existingAlert) {
+                    existingAlert.remove();
+                }
+
+                const alertDiv = document.createElement('div');
+                alertDiv.id = 'custom-alert';
+                alertDiv.className = 'fixed top-4 left-1/2 -translate-x-1/2 bg-red-500 text-white px-6 py-3 rounded-xl shadow-lg z-50 transition-all duration-300 ease-in-out transform scale-100 opacity-100';
+                alertDiv.innerHTML = `
+                    <div class="flex items-center space-x-2">
+                        <span>${message}</span>
+                        <button onclick="this.parentElement.parentElement.remove()" class="ml-auto text-white font-bold opacity-75 hover:opacity-100">&times;</button>
+                    </div>
+                `;
+                document.body.appendChild(alertDiv);
+                setTimeout(() => {
+                    alertDiv.classList.add('opacity-0', 'scale-90');
+                    setTimeout(() => alertDiv.remove(), 300);
+                }, 3000);
+            }
+        });
+    </script>
+</body>
+</html>
